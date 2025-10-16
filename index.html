@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบสำรวจความต้องการอุปกรณ์คอมพิวเตอร์เพิ่มเติม</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { box-sizing: border-box; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen font-sans">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">แบบสำรวจความต้องการอุปกรณ์คอมพิวเตอร์เพิ่มเติม</h1>
+            <p class="text-gray-600">กรุณากรอกข้อมูลความต้องการอุปกรณ์ของหน่วยงานของท่าน</p>
+        </header>
+
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <label for="departmentSearch" class="block text-sm font-medium text-gray-700 mb-2">ค้นหาหน่วยงาน (พิมพ์รหัสหน่วยงาน)</label>
+            <input type="text" id="departmentSearch" placeholder="พิมพ์รหัสหน่วยงาน เช่น RAOFM, RAOCC..." class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-lg">
+            <div id="searchResults" class="mt-3 max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <div id="selectedDepartments" class="space-y-4 mb-6"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">📊 สรุปความต้องการรวม</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-lg text-center">
+                        <div class="text-2xl font-bold text-blue-600" id="totalPC">0</div>
+                        <div class="text-sm text-gray-600">คอมพิวเตอร์ PC</div>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg text-center">
+                        <div class="text-2xl font-bold text-green-600" id="totalNotebook">0</div>
+                        <div class="text-sm text-gray-600">Notebook</div>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg text-center">
+                        <div class="text-2xl font-bold text-purple-600" id="totalLAN">0</div>
+                        <div class="text-sm text-gray-600">จุด LAN</div>
+                    </div>
+                    <div class="bg-orange-50 p-4 rounded-lg text-center">
+                        <div class="text-2xl font-bold text-orange-600" id="totalDepartments">0</div>
+                        <div class="text-sm text-gray-600">หน่วยงานที่ขออุปกรณ์</div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">🏢 รายการหน่วยงานที่ตอบแบบสำรวจ</h3>
+                <div id="departmentList" class="space-y-2 max-h-64 overflow-y-auto">
+                    <div class="text-gray-500 text-center py-4">ยังไม่มีหน่วยงานที่เพิ่มข้อมูล</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center">
+            <button id="submitBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-lg font-medium transition-colors duration-200 shadow-md disabled:bg-gray-400 disabled:cursor-not-allowed">
+                💾 บันทึกและส่งข้อมูล
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const departments = ['RAOFM', 'RAOCC', 'RAOAM', 'RAOPH', 'RAOPS', 'RAECT', 'RAOGY', 'RAOOB', 'RAORH', 'RAOER', 'RAOOU', 'RAARU', 'RAOGP', 'SDOMD', 'SDODM', 'SDOET', 'SDOSU', 'SDORP', 'SDOEY', 'SDOIU', 'SDOSP', 'SDPMD', 'SDPOS', 'SDPOG', 'SDPPD', 'SDPEY', 'SDPET', 'SDPDS', 'SDPPS', 'QSPCM', 'RHPK', 'RA5NE', 'RA5SE', 'RA5SW', 'RA9SE', 'RA4TW', 'RA2TP', 'RA2TC', 'RA1RH', 'RA4NE', 'RA4NW', 'RA6SW', 'RA3NW', 'RA6NW', 'RA6NE', 'RAHSU1', 'RA6SE', 'RA7SW', 'RA7SE', 'RA9SW', 'RA7NE', 'RA1OW', 'RA2OW', 'RA3OW', 'QSPSY', 'RARPU', 'QSIPD71', 'QSIPD72', 'QSIPD81', 'QSIPD82', 'QSIPD91', 'QSIPD92', 'QSIPD93', 'SDIPD62', 'SDIPD63', 'SDIPD64', 'SDIPD65', 'SDIPD72', 'SDIPD73', 'SDIPD74', 'SDIPD75', 'SDIPD76', 'SDIPD81', 'SDIPD82', 'SDIPD83', 'SDIPD85', 'SDIPD86', 'SDNS61', 'SDIPD96', 'RAOPD', 'RA8SE', 'RA8NW', 'RA4SP', 'RA8SW', 'RA8NE', 'RA8IC', 'RA9PC', 'RA8NC', 'RA9NE', 'RA1TI', 'RA3IC', 'QS4IC', 'RA4IT', 'RA5IC', 'RA5NB', 'RA5NW', 'SDICU51', 'SDHD', 'SDCCU91', 'SDICU92', 'SDICU95', 'QSICU8', 'QSVA04', 'RA9IC', 'RA9CC', 'RA7NW', 'RAASU', 'QSHD5', 'SDNICU6', 'RAXSU', 'RAXRP', 'RAXET', 'RAXEY', 'RAXGY', 'RAXRR', 'QSXSK', 'RALR4', 'SDLR6', 'SDOR5', 'RASCU', 'RAHHC1', 'SDHHC2', 'RASSS1', 'SDSSS2', 'SDLMB', 'SDHCC', 'SDNC', 'SDIVN', 'QSTC', 'RAHTU', 'PCU'];
+        let selectedDepts = [];
+        let deptCounter = 0;
+        const searchInput = document.getElementById('departmentSearch');
+        const searchResults = document.getElementById('searchResults');
+        const selectedContainer = document.getElementById('selectedDepartments');
+        searchInput.addEventListener('input', function() {
+            const query = this.value.toUpperCase();
+            searchResults.innerHTML = '';
+            if (query.length > 0) {
+                const matches = departments.filter(dept => dept.includes(query) && !selectedDepts.some(selected => selected.code === dept));
+                matches.slice(0, 10).forEach(dept => {
+                    const div = document.createElement('div');
+                    div.className = 'p-2 hover:bg-blue-50 cursor-pointer rounded border-b border-gray-100';
+                    div.textContent = dept;
+                    div.onclick = () => addDepartment(dept);
+                    searchResults.appendChild(div);
+                });
+            }
+        });
+
+        function addDepartment(deptCode) {
+            if (selectedDepts.some(dept => dept.code === deptCode)) return;
+            const deptId = ++deptCounter;
+            const deptData = { id: deptId, code: deptCode, pc: 0, notebook: 0, lan: 0, pcDetail: '', notebookDetail: '', lanDetail: '', location: '', phone: '', notes: '' };
+            selectedDepts.push(deptData);
+            renderDepartment(deptData);
+            searchInput.value = '';
+            searchResults.innerHTML = '';
+            updateSummary();
+        }
+
+        function renderDepartment(dept) {
+            const div = document.createElement('div');
+            div.className = 'bg-white rounded-lg shadow-md p-6 fade-in';
+            div.id = `dept-${dept.id}`;
+            div.innerHTML = `<div class="flex justify-between items-center mb-4"><h3 class="text-lg font-semibold text-gray-800">หน่วยงาน: ${dept.code}</h3><button onclick="removeDepartment(${dept.id})" class="text-red-500 hover:text-red-700 text-xl">×</button></div><div class="space-y-6 mb-6"><div class="bg-blue-50 border border-blue-200 p-5 rounded-lg"><div class="flex items-center mb-3"><span class="text-2xl mr-3">💻</span><h4 class="text-lg font-semibold text-blue-800">Computer PC</h4></div><div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"><div><label for="pc-${dept.id}" class="block text-sm font-medium text-gray-700 mb-2">จำนวนที่ต้องการ</label><div class="flex items-center"><input type="number" id="pc-${dept.id}" min="0" value="${dept.pc}" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg text-center text-xl font-bold focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onchange="updateDepartment(${dept.id}, 'pc', this.value)"><span class="ml-3 text-gray-600 font-medium">เครื่อง</span></div></div><div class="md:col-span-2"><label for="pc-detail-${dept.id}" class="block text-sm font-medium text-gray-700 mb-2">รายละเอียดเพิ่มเติม</label><input type="text" id="pc-detail-${dept.id}" value="${dept.pcDetail || ''}" placeholder="ระบุรายละเอียด เช่น สเปค CPU, RAM, การใช้งาน" class="w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" onchange="updateDepartment(${dept.id}, 'pcDetail', this.value)"></div></div></div><div class="bg-green-50 border border-green-200 p-5 rounded-lg"><div class="flex items-center mb-3"><span class="text-2xl mr-3">💻</span><h4 class="text-lg font-semibold text-green-800">Notebook</h4></div><div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"><div><label for="notebook-${dept.id}" class="block text-sm font-medium text-gray-700 mb-2">จำนวนที่ต้องการ</label><div class="flex items-center"><input type="number" id="notebook-${dept.id}" min="0" value="${dept.notebook}" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg text-center text-xl font-bold focus:ring-2 focus:ring-green-500 focus:border-green-500" onchange="updateDepartment(${dept.id}, 'notebook', this.value)"><span class="ml-3 text-gray-600 font-medium">เครื่อง</span></div></div><div class="md:col-span-2"><label for="notebook-detail-${dept.id}" class="block text-sm font-medium text-gray-700 mb-2">รายละเอียดเพิ่มเติม</label><input type="text" id="notebook-detail-${dept.id}" value="${dept.notebookDetail || ''}" placeholder="ระบุรายละเอียด เช่น ขนาดหน้าจอ, สเปค, การใช้งาน" class="w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent" onchange="updateDepartment(${dept.id}, 'notebookDetail', this.value)"></div></div></div><div class="bg-purple-50 border border-purple-200 p-5 rounded-lg"><div class="flex items-center mb-3"><span class="text-2xl mr-3">🔌</span><h4 class="text-lg font-semibold text-purple-800">จุด LAN</h4></div><div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"><div><label for="lan-${dept.id}" class="block text-sm font-medium text-gray-700 mb-2">จำนวนที่ต้องการ</label><div class="flex items-center"><input type="number" id="lan-${dept.id}" min="0" value="${dept.lan}" class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg text-center text-xl font-bold focus:ring-2 focus:ring-purple-500 focus:border-purple-500" onchange="updateDepartment(${dept.id}, 'lan', this.value)"><span class="ml-3 text-gray-600 font-medium">จุด</span></div></div><div class="md:col-span-2"><label for="lan-detail-${dept.id}" class="block text-sm font-medium text-gray-700 mb-2">รายละเอียดเพิ่มเติม</label><input type="text" id="lan-detail-${dept.id}" value="${dept.lanDetail || ''}" placeholder="ระบุรายละเอียด เช่น ตำแหน่งติดตั้ง, ประเภทการใช้งาน" class="w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" onchange="updateDepartment(${dept.id}, 'lanDetail', this.value)"></div></div></div></div><div class="bg-orange-50 border border-orange-200 p-5 rounded-lg mb-4"><div class="flex items-center mb-3"><span class="text-2xl mr-3">📍</span><h4 class="text-lg font-semibold text-orange-800">ข้อมูลการติดตั้ง</h4></div><div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div><label for="location-${dept.id}" class="block text-sm font-medium text-gray-700 mb-2">พื้นที่ติดตั้งในหน่วยงาน</label><textarea id="location-${dept.id}" rows="4" placeholder="ระบุพื้นที่ติดตั้งอุปกรณ์ เช่น:&#10;- ห้องทำงาน ชั้น 2 อาคาร A&#10;- ห้องประชุม&#10;- จุดบริการประชาชน&#10;- รายละเอียดเพิ่มเติม..." class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent resize-none" onchange="updateDepartment(${dept.id}, 'location', this.value)">${dept.location}</textarea></div><div><label for="phone-${dept.id}" class="block text-sm font-medium text-gray-700 mb-2">เบอร์โทรหน่วยงาน</label><input type="tel" id="phone-${dept.id}" value="${dept.phone}" placeholder="เบอร์โทรติดต่อ เช่น 02-123-4567" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent" onchange="updateDepartment(${dept.id}, 'phone', this.value)"></div></div></div><div class="bg-gray-50 border border-gray-200 p-5 rounded-lg"><div class="flex items-center mb-3"><span class="text-2xl mr-3">📝</span><h4 class="text-lg font-semibold text-gray-800">หมายเหตุเพิ่มเติม</h4></div><textarea id="notes-${dept.id}" rows="3" placeholder="รายละเอียดเพิ่มเติม เช่น:&#10;- ความเร่งด่วนในการใช้งาน&#10;- ข้อกำหนดพิเศษ&#10;- ข้อมูลอื่นๆ ที่เกี่ยวข้อง..." class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-500 focus:border-transparent resize-none" onchange="updateDepartment(${dept.id}, 'notes', this.value)">${dept.notes}</textarea></div><div class="mt-4 p-3 bg-gray-50 rounded-md"><div class="text-sm text-gray-600">รวมหน่วยงานนี้: <span class="font-medium">PC ${dept.pc} เครื่อง, Notebook ${dept.notebook} เครื่อง, LAN ${dept.lan} จุด</span></div></div>`;
+            selectedContainer.appendChild(div);
+        }
+
+        function updateDepartment(id, field, value) {
+            const dept = selectedDepts.find(d => d.id === id);
+            if (dept) {
+                dept[field] = ['pc', 'notebook', 'lan'].includes(field) ? parseInt(value) || 0 : value;
+                updateSummary();
+                const deptDiv = document.getElementById(`dept-${id}`);
+                const summaryDiv = deptDiv.querySelector('.bg-gray-50 .text-sm');
+                summaryDiv.innerHTML = `รวมหน่วยงานนี้: <span class="font-medium">PC ${dept.pc} เครื่อง, Notebook ${dept.notebook} เครื่อง, LAN ${dept.lan} จุด</span>`;
+            }
+        }
+
+        function removeDepartment(id) {
+            selectedDepts = selectedDepts.filter(dept => dept.id !== id);
+            document.getElementById(`dept-${id}`).remove();
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const totals = selectedDepts.reduce((acc, dept) => ({ pc: acc.pc + dept.pc, notebook: acc.notebook + dept.notebook, lan: acc.lan + dept.lan }), { pc: 0, notebook: 0, lan: 0 });
+            document.getElementById('totalPC').textContent = totals.pc;
+            document.getElementById('totalNotebook').textContent = totals.notebook;
+            document.getElementById('totalLAN').textContent = totals.lan;
+            document.getElementById('totalDepartments').textContent = selectedDepts.length;
+            updateDepartmentList();
+        }
+
+        function updateDepartmentList() {
+            const listContainer = document.getElementById('departmentList');
+            if (selectedDepts.length === 0) {
+                listContainer.innerHTML = '<div class="text-gray-500 text-center py-4">ยังไม่มีหน่วยงานที่เพิ่มข้อมูล</div>';
+                return;
+            }
+            listContainer.innerHTML = '';
+            selectedDepts.forEach(dept => {
+                const totalItems = dept.pc + dept.notebook + dept.lan;
+                const maxItems = Math.max(...selectedDepts.map(d => d.pc + d.notebook + d.lan));
+                const percentage = maxItems > 0 ? (totalItems / maxItems) * 100 : 0;
+                const div = document.createElement('div');
+                div.className = 'p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors';
+                div.onclick = () => scrollToDepartment(dept.id);
+                div.innerHTML = `<div class="flex justify-between items-center mb-2"><span class="font-medium text-gray-800">${dept.code}</span><span class="text-sm text-gray-600">${totalItems} รายการ</span></div><div class="w-full bg-gray-200 rounded-full h-2"><div class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: ${percentage}%"></div></div><div class="text-xs text-gray-500 mt-1">PC: ${dept.pc} | Notebook: ${dept.notebook} | LAN: ${dept.lan}</div>`;
+                listContainer.appendChild(div);
+            });
+        }
+
+        function scrollToDepartment(id) {
+            const element = document.getElementById(`dept-${id}`);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                element.style.boxShadow = '0 0 20px rgba(59, 130, 246, 0.5)';
+                setTimeout(() => { element.style.boxShadow = ''; }, 2000);
+            }
+        }
+
+        document.getElementById('submitBtn').addEventListener('click', function() {
+            if (selectedDepts.length === 0) {
+                showMessage('กรุณาเพิ่มข้อมูลหน่วยงานก่อนส่งข้อมูล', 'warning');
+                return;
+            }
+            this.disabled = true;
+            this.textContent = 'กำลังส่งข้อมูล...';
+            
+            // The new URL is placed here
+            const scriptURL = 'https://script.google.com/macros/s/AKfycbyOFMhs9Ai3QT4V4CEQghDcOLpp9iIfLcAfJg5naymickE47phrzLudbnOVycnEjQ7i/exec';
+
+            fetch(scriptURL, {
+                method: 'POST',
+                body: JSON.stringify(selectedDepts),
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.result === 'success') {
+                    showMessage('บันทึกข้อมูลเรียบร้อยแล้ว!', 'success');
+                    selectedDepts = [];
+                    selectedContainer.innerHTML = '';
+                    updateSummary();
+                } else {
+                    throw new Error(data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error!', error.message);
+                showMessage('เกิดข้อผิดพลาด: ' + error.message, 'error');
+            })
+            .finally(() => {
+                this.disabled = false;
+                this.textContent = '💾 บันทึกและส่งข้อมูล';
+            });
+        });
+
+        function showMessage(text, type) {
+            const div = document.createElement('div');
+            const colors = { success: 'bg-green-500', warning: 'bg-yellow-500', error: 'bg-red-500' };
+            div.className = `fixed top-4 right-4 px-6 py-3 rounded-lg text-white z-50 ${colors[type] || 'bg-gray-500'}`;
+            div.textContent = text;
+            document.body.appendChild(div);
+            setTimeout(() => { div.remove(); }, 4000);
+        }
+    </script>
+</body>
+</html>
